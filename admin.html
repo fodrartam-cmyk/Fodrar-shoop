@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>إدارة فودرار شوب</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,Tahoma,sans-serif;background:#f6f7f9;max-width:520px;margin:auto;padding:12px}
+input,select,button{font:inherit;width:100%;padding:11px;border-radius:8px;border:1px solid #d5dae1;margin-top:8px;background:#fff}
+button{background:#0c447c;color:#fff;border:0;cursor:pointer}
+.item{background:#fff;border-radius:10px;padding:10px;margin-top:10px}
+.item img{width:70px;height:70px;object-fit:cover;border-radius:8px}
+.del{background:#a32d2d}
+</style>
+</head>
+<body>
+<h2>إدارة فودرار شوب</h2>
+<form id="login">
+  <input id="email" type="email" placeholder="الإيميل" required>
+  <input id="pass" type="password" placeholder="كلمة السر" required>
+  <button>دخول</button>
+</form>
+<p id="msg"></p>
+
+<div id="panel" hidden>
+  <form id="form">
+    <h3 id="formTitle">زيد منتوج</h3>
+    <input id="name" placeholder="سمية المنتوج" maxlength="80" required>
+    <input id="price" type="number" min="1" step="0.01" placeholder="الثمن بالدرهم" required>
+    <select id="category">
+      <option value="appliances">الأجهزة الكهرومنزلية</option>
+      <option value="care">العناية الشخصية</option>
+      <option value="cleaning">منتجات التنظيف</option>
+    </select>
+    <input id="photo" type="file" accept="image/*">
+    <button id="save">حفظ المنتوج</button>
+    <button type="button" id="cancel" hidden>إلغاء التعديل</button>
+  </form>
+  <h3>المنتوجات</h3>
+  <div id="list"></div>
+  <h3>آراء تنتظر الموافقة</h3>
+  <div id="revs"></div>
+  <button id="logout">خروج</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCzBXoUGbPNSFtCQIBQi3iNKVKggpwpWTI",
+  authDomain: "fodrar-shoop-web.firebaseapp.com",
+  projectId: "fodrar-shoop-web",
+  appId: "1:82705922962:web:8a50d4e39e8bb29535df4b"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let editing = null;
+
+function el(tag, text){ const e = document.createElement(tag); if(text !== undefined) e.textContent = text; return e; }
+function button(text, fn, cls){ const b = el("button",text); b.type = "button"; if(cls) b.className = cls; b.onclick = () => fn().catch(fail); return b; }
+function fail(e){ console.error(e); $("msg").textContent = "وقع خطأ: " + (e.code || e.message); }
+
+// نصغرو الصورة باش تدخل فـ Firestore (الحد 1 ميغا للمنتوج)
+async function shrink(file){
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width*scale); c.height = Math.round(bmp.height*scale);
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(bmp,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg", 0.7);
+}
+function reset(){ editing = null; $("form").reset(); $("formTitle").textContent = "زيد منتوج"; $("cancel").hidden = true; }
+$("cancel").onclick = reset;
+
+$("login").onsubmit = async e => {
+  e.preventDefault(); $("msg").textContent = "";
+  try{ await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }catch(err){ fail(err); }
+};
+$("logout").onclick = () => signOut(auth);
+onAuthStateChanged(auth, user => {
+  $("login").hidden = !!user; $("panel").hidden = !user;
+  if(user) refresh().catch(fail);
+});
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("save").disabled = true; $("msg").textContent = "جاري الحفظ...";
+  try{
+    const data = {name: $("name").value.trim(), price: Number($("price").value), category: $("category").value};
+    const file = $("photo").files[0];
+    if(file) data.image = await shrink(file);
+    if(editing) await updateDoc(doc(db,"products",editing), data);
+    else await addDoc(collection(db,"products"), data);
+    reset(); $("msg").textContent = "تحفظ المنتوج"; await refresh();
+  }catch(err){ fail(err); }
+  $("save").disabled = false;
+};
+
+async function refresh(){
+  const s = await getDocs(collection(db,"products"));
+  $("list").replaceChildren(...s.docs.map(d => {
+    const p = d.data(), box = el("div"); box.className = "item";
+    if(p.image){ const i = el("img"); i.src = p.image; box.append(i); }
+    box.append(el("p", p.name + " - " + p.price + " درهم"),
+      button("تعديل", async () => {
+        editing = d.id; $("name").value = p.name; $("price").value = p.price; $("category").value = p.category;
+        $("formTitle").textContent = "تعديل المنتوج"; $("cancel").hidden = false; scrollTo(0,0);
+      }),
+      button("حذف", async () => {
+        if(confirm("تمسح " + p.name + "؟")){ await deleteDoc(doc(db,"products",d.id)); await refresh(); }
+      }, "del"));
+    return box;
+  }));
+  const r = await getDocs(query(collection(db,"reviews"), where("approved","==",false)));
+  $("revs").replaceChildren(...r.docs.map(d => {
+    const v = d.data(), box = el("div"); box.className = "item";
+    box.append(el("p", v.name + " (" + v.stars + "/5): " + v.text),
+      button("نشر", async () => { await updateDoc(doc(db,"reviews",d.id), {approved:true}); await refresh(); }),
+      button("حذف", async () => { await deleteDoc(doc(db,"reviews",d.id)); await refresh(); }, "del"));
+    return box;
+  }));
+}
+</script>
+</body>
+</html>
