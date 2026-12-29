@@ -70,13 +70,19 @@ function fail(e){ console.error(e); $("msg").textContent = "وقع خطأ: " + (
 // نصغرو كل صورة باش تدخل فـ Firestore (الحد 1 ميغا للمنتوج كامل)
 async function shrink(file){
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 500 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width*scale); c.height = Math.round(bmp.height*scale);
-  const g = c.getContext("2d");
-  g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
-  g.drawImage(bmp,0,0,c.width,c.height);
-  return c.toDataURL("image/jpeg", 0.65);
+  let side = 900, q = 0.85, out;
+  do{
+    const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width*scale); c.height = Math.round(bmp.height*scale);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(bmp,0,0,c.width,c.height);
+    out = c.toDataURL("image/jpeg", q);
+    if(q > 0.65) q -= 0.05; else side = Math.round(side*0.9);
+  }while(out.length > 140000);
+  return out;
 }
 function reset(){ editing = null; $("form").reset(); $("formTitle").textContent = "زيد منتوج"; $("cancel").hidden = true; }
 $("cancel").onclick = reset;
@@ -98,8 +104,9 @@ $("form").onsubmit = async e => {
     const data = {name: $("name").value.trim(), price: Number($("price").value), oldPrice: Number($("oldPrice").value) || 0, category: $("category").value};
     const files = [...$("photo").files].slice(0,4);
     if(files.length){
-      data.images = await Promise.all(files.map(shrink));
-      data.image = data.images[0];
+const imgs = await Promise.all(files.map(shrink));
+data.image = imgs[0];
+data.images = imgs.length > 1 ? imgs : [];
     }
     if(editing) await updateDoc(doc(db,"products",editing), data);
     else await addDoc(collection(db,"products"), data);
@@ -112,7 +119,7 @@ async function refresh(){
   const s = await getDocs(collection(db,"products"));
   $("list").replaceChildren(...s.docs.map(d => {
     const p = d.data(), box = el("div"); box.className = "item";
-    (p.images || (p.image ? [p.image] : [])).forEach(src => { const i = el("img"); i.src = src; box.append(i); });
+   (p.images?.length ? p.images : (p.image ? [p.image] : [])).forEach(src => { const i = el("img"); i.src = src; box.append(i); });
     box.append(el("p", p.name + " - " + p.price + " درهم"),
       button("تعديل", async () => {
         editing = d.id; $("name").value = p.name; $("price").value = p.price; $("oldPrice").value = p.oldPrice || ""; $("category").value = p.category;
