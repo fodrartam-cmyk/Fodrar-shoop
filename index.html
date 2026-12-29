@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فودرار شوب | Fodrar Shop</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,Tahoma,sans-serif;background:#f6f7f9;color:#1f2933}
+.wrap{max-width:900px;margin:auto;background:#fff;min-height:100vh}
+header{background:#cfe8f7;color:#0c447c;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px;font-weight:700;font-size:19px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:9px 12px}
+.cart{background:#fff;color:#0c447c;font-size:20px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px}
+.ship{background:#faeeda;color:#633806;border-radius:8px;padding:8px;font-size:12px}
+.wa{background:#1e8c4a;color:#fff;text-decoration:none;border-radius:8px;padding:9px 12px;font-size:13px;white-space:nowrap}
+input,select,textarea{width:100%;border:1px solid #d5dae1;border-radius:8px;padding:10px;background:#fff}
+.search{padding:0 10px 10px}
+.hero{background:#085041;color:#fff;text-align:center;padding:30px 16px}
+.hero button{background:#fac775;color:#412402;margin-top:12px;font-weight:700}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.cat{background:#eef2f5;padding:0;overflow:hidden;font-size:12px}
+.cat.on{outline:3px solid #085041}
+.pic{height:90px;display:flex;align-items:center;justify-content:center;font-size:36px;background:#f1f3f5}
+.pic img{width:100%;height:100%;object-fit:cover}
+.cat span{display:block;padding:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 12px 16px}
+.card{border:1px solid #e5e8ec;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card .pic{height:150px}
+.card .info{padding:8px;display:flex;flex-direction:column;gap:6px;flex:1;justify-content:space-between}
+.price{color:#7a5a12;font-weight:700}
+.green{background:#1e8c4a;color:#fff;width:100%}
+section.box{margin:12px;border:1px solid #e5e8ec;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.rev{background:#f6f7f9;border-radius:8px;padding:10px;font-size:14px}
+.stars{color:#ba7517}
+dialog{margin:auto;width:92%;max-width:420px;border:0;border-radius:12px;padding:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+footer{background:#0c447c;color:#fff;text-align:center;padding:16px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span>فودرار شوب</span>
+    <button class="cart" id="cartBtn" aria-label="سلة التسوق">🛒 <b id="count">0</b></button>
+    <span dir="ltr">Fodrar Shop</span>
+  </header>
+  <div class="bar">
+    <div class="ship">🚚 توصيل مجاني فوق 300 درهم<br>فقط في طنجة</div>
+    <a class="wa" href="https://wa.me/212766731486" target="_blank" rel="noopener">تواصل معنا 💬</a>
+  </div>
+  <div class="search"><input id="search" type="search" placeholder="ابحث عن منتوج"></div>
+  <div class="hero">
+    <h2>عروض خاصة على الأجهزة المنزلية</h2>
+    <button onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">تسوق الآن</button>
+  </div>
+  <div class="cats" id="cats"></div>
+  <div class="grid" id="products"><p>جاري التحميل...</p></div>
+
+  <section class="box">
+    <h3>آراء الزبناء</h3>
+    <div id="reviews"></div>
+  </section>
+
+  <section class="box">
+    <h3>أضف رأيك</h3>
+    <input id="rName" maxlength="40" placeholder="الاسم">
+    <select id="rStars">
+      <option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option>
+      <option value="2">★★</option><option value="1">★</option>
+    </select>
+    <textarea id="rText" rows="3" maxlength="500" placeholder="اكتب تعليقك هنا"></textarea>
+    <button class="green" id="rSend">إرسال الرأي</button>
+    <p id="rMsg"></p>
+  </section>
+  <footer>فودرار شوب - طنجة</footer>
+</div>
+
+<dialog id="cartBox">
+  <h3>سلة التسوق</h3>
+  <div id="items"></div>
+  <p class="price" id="total"></p>
+  <p id="shipNote"></p>
+  <button class="green" id="order">اطلب عبر واتساب</button>
+  <button id="close" style="width:100%;margin-top:8px">إغلاق</button>
+</dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getFirestore, collection, getDocs, addDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCzBXoUGbPNSFtCQIBQi3iNKVKggpwpWTI",
+  authDomain: "fodrar-shoop-web.firebaseapp.com",
+  projectId: "fodrar-shoop-web",
+  storageBucket: "fodrar-shoop-web.firebasestorage.app",
+  messagingSenderId: "82705922962",
+  appId: "1:82705922962:web:8a50d4e39e8bb29535df4b"
+});
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const CATS = [["appliances","الأجهزة الكهرومنزلية","🔌"],["care","العناية الشخصية","🧴"],["cleaning","منتجات التنظيف","🧽"]];
+let products = [], cat = "";
+const cart = new Map();
+
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; }
+function pic(src, icon){
+  const d = el("div","pic");
+  if(src){ const i = el("img"); i.src = src; i.alt = ""; d.append(i); } else d.textContent = icon;
+  return d;
+}
+function renderCats(){
+  $("cats").replaceChildren(...CATS.map(([key,label,icon]) => {
+    const b = el("button","cat" + (cat===key ? " on" : ""));
+    const first = products.find(p => p.category===key && p.image);
+    b.append(pic(first && first.image, icon), el("span","",label));
+    b.onclick = () => { cat = cat===key ? "" : key; renderCats(); renderProducts(); };
+    return b;
+  }));
+}
+function renderProducts(){
+  const q = $("search").value.trim().toLowerCase();
+  const list = products.filter(p => (!cat || p.category===cat) && p.name.toLowerCase().includes(q));
+  $("products").replaceChildren(...list.map(p => {
+    const c = el("div","card"), info = el("div","info"), add = el("button","green","أضف إلى السلة 🛒");
+    add.onclick = () => { cart.set(p.id, (cart.get(p.id)||0)+1); renderCart(); };
+    info.append(el("strong","",p.name), el("span","price",p.price + " درهم"), add);
+    c.append(pic(p.image,"📦"), info);
+    return c;
+  }));
+  if(!list.length) $("products").append(el("p","","لا توجد منتجات حاليا"));
+}
+function cartLines(){
+  return [...cart].map(([id,n]) => ({p: products.find(x => x.id===id), n})).filter(x => x.p);
+}
+const total = () => Math.round(cartLines().reduce((s,x) => s + x.p.price*x.n, 0)*100)/100;
+function renderCart(){
+  $("count").textContent = cartLines().reduce((s,x) => s+x.n, 0);
+  $("items").replaceChildren(...cartLines().map(({p,n}) => {
+    const r = el("div","row"), minus = el("button","","−");
+    minus.onclick = () => { n>1 ? cart.set(p.id,n-1) : cart.delete(p.id); renderCart(); };
+    r.append(el("span","",p.name + " × " + n), minus);
+    return r;
+  }));
+  $("total").textContent = "المجموع: " + total() + " درهم";
+  $("shipNote").textContent = total() > 300 ? "التوصيل مجاني داخل طنجة" : "التوصيل مجاني فوق 300 درهم، داخل طنجة";
+}
+$("cartBtn").onclick = () => { renderCart(); $("cartBox").showModal(); };
+$("close").onclick = () => $("cartBox").close();
+$("order").onclick = () => {
+  if(!cartLines().length) return;
+  const msg = "السلام عليكم، بغيت نطلب:\n" + cartLines().map(x => "- " + x.p.name + " × " + x.n).join("\n") + "\nالمجموع: " + total() + " درهم";
+  window.open("https://wa.me/212766731486?text=" + encodeURIComponent(msg), "_blank");
+};
+$("search").oninput = renderProducts;
+
+$("rSend").onclick = async () => {
+  const name = $("rName").value.trim(), text = $("rText").value.trim();
+  if(!name || !text){ $("rMsg").textContent = "كتب الاسم والتعليق"; return; }
+  $("rSend").disabled = true;
+  try{
+    await addDoc(collection(db,"reviews"), {name, text, stars: Number($("rStars").value), approved: false, createdAt: serverTimestamp()});
+    $("rName").value = $("rText").value = "";
+    $("rMsg").textContent = "شكرا! رأيك غادي يبان بعد المراجعة";
+  }catch(e){ $("rMsg").textContent = "وقع مشكل، عاود المحاولة"; }
+  $("rSend").disabled = false;
+};
+
+async function load(){
+  try{
+    const s = await getDocs(collection(db,"products"));
+    products = s.docs.map(d => ({id:d.id, ...d.data()}));
+    renderCats(); renderProducts();
+  }catch(e){ $("products").textContent = "تعذر تحميل المنتجات"; console.error(e); }
+  try{
+    const s = await getDocs(query(collection(db,"reviews"), where("approved","==",true)));
+    $("reviews").replaceChildren(...s.docs.map(d => {
+      const r = d.data(), box = el("div","rev");
+      box.append(el("div","stars","★".repeat(r.stars)), el("p","",r.text), el("strong","",r.name));
+      return box;
+    }));
+    if(s.empty) $("reviews").textContent = "كن أول من يضيف رأيه";
+  }catch(e){ console.error(e); }
+}
+renderCats();
+load();
+</script>
+</body>
+</html>
