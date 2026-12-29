@@ -11,8 +11,9 @@ body{font-family:system-ui,Tahoma,sans-serif;background:#f6f7f9;max-width:520px;
 input,select,button{font:inherit;width:100%;padding:11px;border-radius:8px;border:1px solid #d5dae1;margin-top:8px;background:#fff}
 button{background:#0c447c;color:#fff;border:0;cursor:pointer}
 .item{background:#fff;border-radius:10px;padding:10px;margin-top:10px}
-.item img{width:70px;height:70px;object-fit:cover;border-radius:8px}
+.item img{width:70px;height:70px;object-fit:cover;border-radius:8px;margin-inline-end:4px}
 .del{background:#a32d2d}
+small{color:#5f6b7a}
 </style>
 </head>
 <body>
@@ -29,12 +30,14 @@ button{background:#0c447c;color:#fff;border:0;cursor:pointer}
     <h3 id="formTitle">زيد منتوج</h3>
     <input id="name" placeholder="سمية المنتوج" maxlength="80" required>
     <input id="price" type="number" min="1" step="0.01" placeholder="الثمن بالدرهم" required>
+    <input id="oldPrice" type="number" min="0" step="0.01" placeholder="الثمن القديم (اختياري، للتخفيض)">
     <select id="category">
       <option value="appliances">الأجهزة الكهرومنزلية</option>
       <option value="care">العناية الشخصية</option>
       <option value="cleaning">منتجات التنظيف</option>
     </select>
-    <input id="photo" type="file" accept="image/*">
+    <input id="photo" type="file" accept="image/*" multiple>
+    <small>ختار حتى 4 صور مرة وحدة. الصورة الأولى هي اللي كتبان فالبطاقة. عند التعديل، إلا اخترتي صور جداد كيتبدلو القدام.</small>
     <button id="save">حفظ المنتوج</button>
     <button type="button" id="cancel" hidden>إلغاء التعديل</button>
   </form>
@@ -64,16 +67,16 @@ function el(tag, text){ const e = document.createElement(tag); if(text !== undef
 function button(text, fn, cls){ const b = el("button",text); b.type = "button"; if(cls) b.className = cls; b.onclick = () => fn().catch(fail); return b; }
 function fail(e){ console.error(e); $("msg").textContent = "وقع خطأ: " + (e.code || e.message); }
 
-// نصغرو الصورة باش تدخل فـ Firestore (الحد 1 ميغا للمنتوج)
+// نصغرو كل صورة باش تدخل فـ Firestore (الحد 1 ميغا للمنتوج كامل)
 async function shrink(file){
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 600 / Math.max(bmp.width, bmp.height));
+  const scale = Math.min(1, 500 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width*scale); c.height = Math.round(bmp.height*scale);
   const g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
   g.drawImage(bmp,0,0,c.width,c.height);
-  return c.toDataURL("image/jpeg", 0.7);
+  return c.toDataURL("image/jpeg", 0.65);
 }
 function reset(){ editing = null; $("form").reset(); $("formTitle").textContent = "زيد منتوج"; $("cancel").hidden = true; }
 $("cancel").onclick = reset;
@@ -92,9 +95,12 @@ $("form").onsubmit = async e => {
   e.preventDefault();
   $("save").disabled = true; $("msg").textContent = "جاري الحفظ...";
   try{
-    const data = {name: $("name").value.trim(), price: Number($("price").value), category: $("category").value};
-    const file = $("photo").files[0];
-    if(file) data.image = await shrink(file);
+    const data = {name: $("name").value.trim(), price: Number($("price").value), oldPrice: Number($("oldPrice").value) || 0, category: $("category").value};
+    const files = [...$("photo").files].slice(0,4);
+    if(files.length){
+      data.images = await Promise.all(files.map(shrink));
+      data.image = data.images[0];
+    }
     if(editing) await updateDoc(doc(db,"products",editing), data);
     else await addDoc(collection(db,"products"), data);
     reset(); $("msg").textContent = "تحفظ المنتوج"; await refresh();
@@ -106,10 +112,10 @@ async function refresh(){
   const s = await getDocs(collection(db,"products"));
   $("list").replaceChildren(...s.docs.map(d => {
     const p = d.data(), box = el("div"); box.className = "item";
-    if(p.image){ const i = el("img"); i.src = p.image; box.append(i); }
+    (p.images || (p.image ? [p.image] : [])).forEach(src => { const i = el("img"); i.src = src; box.append(i); });
     box.append(el("p", p.name + " - " + p.price + " درهم"),
       button("تعديل", async () => {
-        editing = d.id; $("name").value = p.name; $("price").value = p.price; $("category").value = p.category;
+        editing = d.id; $("name").value = p.name; $("price").value = p.price; $("oldPrice").value = p.oldPrice || ""; $("category").value = p.category;
         $("formTitle").textContent = "تعديل المنتوج"; $("cancel").hidden = false; scrollTo(0,0);
       }),
       button("حذف", async () => {
