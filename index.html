@@ -37,25 +37,75 @@ section.box{margin:12px;border:1px solid #e5e8ec;border-radius:12px;padding:14px
 dialog{margin:auto;width:92%;max-width:420px;border:0;border-radius:12px;padding:16px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
 footer{background:#0c447c;color:#fff;text-align:center;padding:16px;font-size:13px}
+html{scroll-behavior:smooth}
+body{padding-bottom:80px}
+.ticker{background:#12263a;color:#fff;text-align:center;font-size:13px;padding:8px;overflow:hidden}
+.ticker span{display:inline-block;animation:drop .6s ease}
+@keyframes drop{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}
+.top{position:sticky;top:0;z-index:5;background:#fff;box-shadow:0 2px 8px #0001}
+.top .search{padding:8px 10px}
+.menuBtn{background:transparent;color:#0c447c;font-size:22px;padding:4px}
+.drawer{position:fixed;top:0;bottom:0;right:0;width:78%;max-width:320px;background:#fff;z-index:20;transform:translateX(105%);transition:transform .3s;padding:14px;box-shadow:-4px 0 20px #0003;overflow:auto}
+.drawer.open{transform:none}
+.drawer button,.drawer a{display:block;width:100%;text-align:right;background:none;border-bottom:1px solid #eee;border-radius:0;padding:14px 4px;color:#1f2933;text-decoration:none}
+.slider{position:relative;margin:10px;border-radius:16px;overflow:hidden;height:230px}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#fff;padding:16px;opacity:0;visibility:hidden;transition:opacity .7s,visibility .7s}
+.slide.on{opacity:1;visibility:visible}
+.slide.on h2{animation:up .7s ease both}
+.slide.on p{animation:up .7s .2s ease both}
+.slide.on button{animation:up .7s .4s ease both,pulse 1.6s 1.2s infinite}
+.slide button{background:#fac775;color:#412402;font-weight:700;padding:10px 22px}
+.emoji{font-size:48px;animation:float 2.5s ease-in-out infinite}
+.dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.dots button{width:8px;height:8px;padding:0;border-radius:8px;background:#fff7;transition:width .3s}
+.dots button.on{width:24px;background:#fff}
+.road{overflow:hidden;font-size:28px;border-bottom:3px dashed #cbd2d9;margin:0 12px;direction:ltr}
+.road span{display:inline-block;animation:drive 7s linear infinite}
+@keyframes drive{from{transform:translateX(100vw) }to{transform:translateX(-60px)}}
+@keyframes up{from{transform:translateY(25px);opacity:0}to{transform:none;opacity:1}}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes pulse{50%{transform:scale(1.07)}}
+#products{scroll-margin-top:200px}
+h3.title{text-align:center;padding:14px}
+.card{position:relative;animation:up .5s ease both;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 8px 18px #0002}
+.card .pic{cursor:pointer}
+.badge{direction:ltr;position:absolute;top:8px;right:8px;background:#d62f2f;color:#fff;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700}
+.old{color:#8a94a0;text-decoration:line-through;font-size:12px;margin-inline-start:6px}
+.buy{background:#fac775;color:#412402;width:100%;font-weight:700}
+.nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:92%;max-width:420px;background:#12263a;border-radius:40px;display:flex;justify-content:space-around;padding:6px;z-index:10}
+.nav button{background:none;color:#fff;font-size:12px}
+.nav button:active{background:#fac775;color:#412402}
+.up{position:fixed;bottom:88px;left:14px;width:42px;height:42px;border-radius:50%;background:#0c447c;color:#fff;display:none;z-index:9}
+#view img{width:100%;border-radius:10px}
+.bump{animation:pulse .4s}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <span>فودرار شوب</span>
-    <button class="cart" id="cartBtn" aria-label="سلة التسوق">🛒 <b id="count">0</b></button>
-    <span dir="ltr">Fodrar Shop</span>
-  </header>
+  <div class="ticker" id="ticker"></div>
+  <div class="top">
+    <header>
+      <button class="menuBtn" id="menuBtn" aria-label="القائمة">☰</button>
+      <span>فودرار شوب</span>
+      <button class="cart" id="cartBtn" aria-label="سلة التسوق">🛒 <b id="count">0</b></button>
+      <span dir="ltr">Fodrar Shop</span>
+    </header>
+    <div class="search"><input id="search" type="search" placeholder="ابحث عن منتوج"></div>
+  </div>
   <div class="bar">
     <div class="ship">🚚 توصيل مجاني فوق 300 درهم<br>فقط في طنجة</div>
     <a class="wa" href="https://wa.me/212766731486" target="_blank" rel="noopener">تواصل معنا 💬</a>
   </div>
-  <div class="search"><input id="search" type="search" placeholder="ابحث عن منتوج"></div>
-  <div class="hero">
-    <h2>عروض خاصة على الأجهزة المنزلية</h2>
-    <button onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">تسوق الآن</button>
+  <div class="slider" id="slider">
+    <div class="slide on" style="background:linear-gradient(135deg,#085041,#1e8c4a)"><div class="emoji">🔌</div><h2>عروض خاصة على الأجهزة المنزلية</h2><button data-cat="appliances">تسوق الآن</button></div>
+    <div class="slide" style="background:linear-gradient(135deg,#0c447c,#3b8fd0)"><div class="emoji">🚚</div><h2>توصيل مجاني فوق 300 درهم</h2><p>فقط في طنجة</p><button data-cat="">اطلب دابا</button></div>
+    <div class="slide" style="background:linear-gradient(135deg,#72243e,#c0567a)"><div class="emoji">🧴</div><h2>العناية الشخصية</h2><button data-cat="care">اكتشف المنتوجات</button></div>
+    <div class="dots" id="dots"></div>
   </div>
+  <div class="road"><span>🚚💨</span></div>
   <div class="cats" id="cats"></div>
+  <h3 class="title">أفضل العروض · Les Meilleures Offres</h3>
   <div class="grid" id="products"><p>جاري التحميل...</p></div>
 
   <section class="box">
@@ -76,6 +126,21 @@ footer{background:#0c447c;color:#fff;text-align:center;padding:16px;font-size:13
   </section>
   <footer>فودرار شوب - طنجة</footer>
 </div>
+
+<nav class="drawer" id="drawer">
+  <button data-cat="">كل المنتوجات</button>
+  <button data-cat="appliances">🔌 الأجهزة الكهرومنزلية</button>
+  <button data-cat="care">🧴 العناية الشخصية</button>
+  <button data-cat="cleaning">🧽 منتجات التنظيف</button>
+  <a href="https://wa.me/212766731486" target="_blank" rel="noopener">💬 تواصل معنا</a>
+</nav>
+<div class="nav">
+  <button id="nHome">🏠<br>الرئيسية</button>
+  <button id="nShop">🛍️<br>المتجر</button>
+  <button id="nCart">🛒<br>السلة</button>
+</div>
+<button class="up" id="up" aria-label="للأعلى">↑</button>
+<dialog id="view"></dialog>
 
 <dialog id="cartBox">
   <h3>سلة التسوق</h3>
@@ -102,7 +167,9 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const CATS = [["appliances","الأجهزة الكهرومنزلية","🔌"],["care","العناية الشخصية","🧴"],["cleaning","منتجات التنظيف","🧽"]];
 let products = [], cat = "";
-const cart = new Map();
+let saved = [];
+try{ saved = JSON.parse(localStorage.getItem("cart") || "[]"); }catch(e){}
+const cart = new Map(saved);
 
 function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; }
 function pic(src, icon){
@@ -122,20 +189,43 @@ function renderCats(){
 function renderProducts(){
   const q = $("search").value.trim().toLowerCase();
   const list = products.filter(p => (!cat || p.category===cat) && p.name.toLowerCase().includes(q));
-  $("products").replaceChildren(...list.map(p => {
-    const c = el("div","card"), info = el("div","info"), add = el("button","green","أضف إلى السلة 🛒");
-    add.onclick = () => { cart.set(p.id, (cart.get(p.id)||0)+1); renderCart(); };
-    info.append(el("strong","",p.name), el("span","price",p.price + " درهم"), add);
-    c.append(pic(p.image,"📦"), info);
+  $("products").replaceChildren(...list.map((p,i) => {
+    const c = el("div","card"), info = el("div","info"), add = el("button","green","أضف إلى السلة 🛒"), buy = el("button","buy","اشتري دابا");
+    c.style.animationDelay = Math.min(i,8)*0.08 + "s";
+    add.onclick = () => addToCart(p);
+    buy.onclick = () => wa("السلام عليكم، بغيت نشري: " + p.name + " (" + p.price + " درهم)");
+    const price = el("div"); price.append(el("span","price",p.price + " درهم"));
+    if(p.oldPrice > p.price){
+      price.append(el("span","old",p.oldPrice + " درهم"));
+      c.append(el("span","badge","-" + Math.round((1 - p.price/p.oldPrice)*100) + "%"));
+    }
+    const image = pic(p.image,"📦"); image.onclick = () => show(p);
+    info.append(el("strong","",p.name), price, buy, add);
+    c.append(image, info);
     return c;
   }));
   if(!list.length) $("products").append(el("p","","لا توجد منتجات حاليا"));
+}
+function wa(msg){ window.open("https://wa.me/212766731486?text=" + encodeURIComponent(msg), "_blank"); }
+function addToCart(p){
+  cart.set(p.id, (cart.get(p.id)||0)+1); renderCart();
+  const b = $("cartBtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+}
+function show(p){
+  const close = el("button","","إغلاق"), add = el("button","green","أضف إلى السلة 🛒");
+  close.style.width = "100%"; close.style.marginTop = "8px";
+  close.onclick = () => $("view").close();
+  add.onclick = () => { addToCart(p); $("view").close(); };
+  $("view").replaceChildren(pic(p.image,"📦"), el("h3","",p.name), el("p","price",p.price + " درهم"), add, close);
+  $("view").querySelector(".pic").style.height = "260px";
+  $("view").showModal();
 }
 function cartLines(){
   return [...cart].map(([id,n]) => ({p: products.find(x => x.id===id), n})).filter(x => x.p);
 }
 const total = () => Math.round(cartLines().reduce((s,x) => s + x.p.price*x.n, 0)*100)/100;
 function renderCart(){
+  try{ localStorage.setItem("cart", JSON.stringify([...cart])); }catch(e){}
   $("count").textContent = cartLines().reduce((s,x) => s+x.n, 0);
   $("items").replaceChildren(...cartLines().map(({p,n}) => {
     const r = el("div","row"), minus = el("button","","−");
@@ -171,7 +261,7 @@ async function load(){
   try{
     const s = await getDocs(collection(db,"products"));
     products = s.docs.map(d => ({id:d.id, ...d.data()}));
-    renderCats(); renderProducts();
+    renderCats(); renderProducts(); renderCart();
   }catch(e){ $("products").textContent = "تعذر تحميل المنتجات"; console.error(e); }
   try{
     const s = await getDocs(query(collection(db,"reviews"), where("approved","==",true)));
@@ -183,6 +273,35 @@ async function load(){
     if(s.empty) $("reviews").textContent = "كن أول من يضيف رأيه";
   }catch(e){ console.error(e); }
 }
+function pick(key){
+  cat = key; renderCats(); renderProducts();
+  $("drawer").classList.remove("open");
+  $("products").scrollIntoView();
+}
+document.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => pick(b.dataset.cat));
+$("menuBtn").onclick = e => { e.stopPropagation(); $("drawer").classList.toggle("open"); };
+document.addEventListener("click", e => { if(!$("drawer").contains(e.target)) $("drawer").classList.remove("open"); });
+$("nHome").onclick = $("up").onclick = () => scrollTo({top:0,behavior:"smooth"});
+$("nShop").onclick = () => pick("");
+$("nCart").onclick = () => $("cartBtn").click();
+addEventListener("scroll", () => $("up").style.display = scrollY > 500 ? "block" : "none");
+
+const slides = [...document.querySelectorAll(".slide")];
+let n = 0, timer;
+function go(i){
+  n = i;
+  slides.forEach((x,k) => x.classList.toggle("on", k===n));
+  [...$("dots").children].forEach((x,k) => x.classList.toggle("on", k===n));
+  clearInterval(timer); timer = setInterval(() => go((n+1)%slides.length), 4500);
+}
+$("dots").append(...slides.map((_,i) => { const d = el("button"); d.setAttribute("aria-label","شريحة " + (i+1)); d.onclick = () => go(i); return d; }));
+go(0);
+
+const NEWS = ["🚚 توصيل مجاني فوق 300 درهم، فقط في طنجة", "💬 اطلب بسهولة عبر واتساب", "⭐ شاركنا رأيك فالمنتوجات"];
+let t = 0;
+function tick(){ $("ticker").replaceChildren(el("span","",NEWS[t++ % NEWS.length])); }
+tick(); setInterval(tick, 3500);
+
 renderCats();
 load();
 </script>
