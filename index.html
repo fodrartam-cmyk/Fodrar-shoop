@@ -79,6 +79,13 @@ h3.title{text-align:center;padding:14px}
 .up{position:fixed;bottom:88px;left:14px;width:42px;height:42px;border-radius:50%;background:#0c447c;color:#fff;display:none;z-index:9}
 #view img{width:100%;border-radius:10px}
 .bump{animation:pulse .4s}
+  .galwrap{position:relative}
+.arrow{position:absolute;top:110px;width:36px;height:36px;border-radius:50%;background:#000a;color:#fff;padding:0;font-size:22px}
+.arrow.l{left:6px}
+.arrow.r{right:6px}
+.thumbs{display:flex;gap:6px;margin-top:8px;justify-content:center}
+#view .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px;opacity:.55;cursor:pointer}
+#view .thumbs img.on{opacity:1;outline:2px solid #1e8c4a}
 </style>
 </head>
 <body>
@@ -212,12 +219,29 @@ function addToCart(p){
   const b = $("cartBtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
 }
 function show(p){
+  const imgs = p.images && p.images.length ? p.images : (p.image ? [p.image] : []);
+  let k = 0;
+  const main = el("div","pic");
+  main.style.height = "260px";
+  const thumbs = el("div","thumbs");
+  const draw = () => {
+    main.replaceChildren();
+    if(imgs.length){ const i = el("img"); i.src = imgs[k]; i.alt = ""; main.append(i); } else main.textContent = "📦";
+    [...thumbs.children].forEach((t,j) => t.classList.toggle("on", j===k));
+  };
+  imgs.forEach((src,j) => { const t = el("img"); t.src = src; t.alt = ""; t.onclick = () => { k = j; draw(); }; thumbs.append(t); });
+  const prev = el("button","arrow l","‹"), next = el("button","arrow r","›");
+  prev.onclick = () => { k = (k-1+imgs.length)%imgs.length; draw(); };
+  next.onclick = () => { k = (k+1)%imgs.length; draw(); };
+  const gal = el("div","galwrap");
+  gal.append(main);
+  if(imgs.length > 1) gal.append(prev, next);
   const close = el("button","","إغلاق"), add = el("button","green","أضف إلى السلة 🛒");
   close.style.width = "100%"; close.style.marginTop = "8px";
   close.onclick = () => $("view").close();
   add.onclick = () => { addToCart(p); $("view").close(); };
-  $("view").replaceChildren(pic(p.image,"📦"), el("h3","",p.name), el("p","price",p.price + " درهم"), add, close);
-  $("view").querySelector(".pic").style.height = "260px";
+  $("view").replaceChildren(gal, imgs.length > 1 ? thumbs : el("span"), el("h3","",p.name), el("p","price",p.price + " درهم"), add, close);
+  draw();
   $("view").showModal();
 }
 function cartLines(){
